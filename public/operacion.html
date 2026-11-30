@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operación, Taller y Administración | Padiuxhi Bike</title>
+  <link rel="icon" type="image/png" href="/img/logo-oscuro.png" />
+  <link rel="preload" href="/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/brand.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="site-header site-header--tinta">
+    <div class="site-header__in">
+      <a class="marca" href="/">
+        <img src="/img/logo-claro.png" alt="" width="46" height="46" />
+        <span class="marca__txt">Padiuxhi Bike<small>Oaxaca</small></span>
+      </a>
+      <nav class="nav">
+        <a href="/">Inicio</a>
+        <a href="/reservas.html">Reservas</a>
+        <a href="/login.html">Cuenta / Login</a>
+        <span id="info-usuario"></span>
+      </nav>
+    </div>
+  </header>
+
+  <section class="page-hero page-hero--tinta">
+    <div class="page-hero__in">
+      <p class="eyebrow">Personal Padiuxhi</p>
+      <h1>Mostrador, Taller y Admin</h1>
+      <p>Entregas, devoluciones, mantenimiento y administración del catálogo.</p>
+    </div>
+  </section>
+  <div class="greca greca--amarillo" aria-hidden="true" style="height:12px"></div>
+
+  <main class="pagina pagina--ancha">
+    <div id="aviso-acceso" class="card" style="display:none;"></div>
+
+    <!-- MOSTRADOR -->
+    <section id="sec-mostrador" class="card card--rojo" style="display:none;">
+      <h2>Mostrador: Entrega y Devolución con Checklist</h2>
+      <div class="grid-2">
+        <div>
+          <label>Reserva</label>
+          <select id="sel-reserva"></select>
+        </div>
+        <div>
+          <label>Bicicleta de la reserva</label>
+          <select id="sel-bici-res"></select>
+        </div>
+        <div>
+          <label>Sucursal de devolución (RN-16)</label>
+          <select id="sel-suc-dev"></select>
+        </div>
+        <div>
+          <label>Método de pago</label>
+          <select id="sel-metodo">
+            <option value="1">Efectivo</option>
+            <option value="2">Tarjeta</option>
+            <option value="3">Transferencia</option>
+          </select>
+        </div>
+        <div>
+          <label>Fecha/hora devolución real (opcional para simular retraso)</label>
+          <input type="datetime-local" id="dt-devolucion" />
+        </div>
+        <div>
+          <label>Cargo por daño (MXN, si aplica)</label>
+          <input type="number" id="num-dano" min="0" step="0.01" value="0" />
+        </div>
+      </div>
+
+      <h3 style="margin-top:1.2rem;">Checklist de revisión </h3>
+      <div id="lista-checklist"></div>
+
+      <div>
+        <button type="button" class="btn btn-verde" id="btn-entregar">Registrar Entrega</button>
+        <button type="button" class="btn btn-barro" id="btn-devolver">Registrar Devolución</button>
+      </div>
+      <div id="msg-mostrador"></div>
+    </section>
+
+    <!-- TALLER -->
+    <section id="sec-taller" class="card card--verde" style="display:none;">
+      <h2>Taller y Mantenimiento</h2>
+      <div class="grid-2">
+        <div>
+          <label>ID Bicicleta</label>
+          <input type="number" id="taller-id-bici" placeholder="Ej. 1" />
+        </div>
+        <div>
+          <label>Costo mano de obra (MXN)</label>
+          <input type="number" id="taller-mo" min="0" step="0.01" value="150" />
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label>Descripción del trabajo</label>
+          <input type="text" id="taller-desc" placeholder="Ajuste de frenos traseros y calibración" />
+        </div>
+      </div>
+      <button type="button" class="btn" id="btn-abrir-orden">Abrir orden de mantenimiento</button>
+      <div id="msg-taller"></div>
+      <div id="tabla-ordenes" class="table-wrap"></div>
+    </section>
+
+    <!-- ADMINISTRACIÓN, CRUD Y REPORTES -->
+    <section id="sec-admin" class="card card--amarillo" style="display:none;">
+      <h2>Administración, Catálogos CRUD y Reportes</h2>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn activa" data-tab="tab-tarifas">Tarifas y Reportes</button>
+        <button type="button" class="tab-btn" data-tab="tab-bicis">Bicicletas</button>
+        <button type="button" class="tab-btn" data-tab="tab-tipos">Tipos</button>
+        <button type="button" class="tab-btn" data-tab="tab-temporadas">Temporadas</button>
+        <button type="button" class="tab-btn" data-tab="tab-sucursales">Sucursales</button>
+        <button type="button" class="tab-btn" data-tab="tab-usuarios">Usuarios</button>
+      </div>
+
+      <div id="msg-admin"></div>
+
+      <!-- TAB 1: TARIFAS Y REPORTES -->
+      <div id="tab-tarifas" class="crud-panel activa">
+        <h3>Publicar nueva tarifa vigente </h3>
+        <div class="grid-2">
+          <div>
+            <label>Tipo de bicicleta</label>
+            <select id="admin-sel-tipo"></select>
+          </div>
+          <div>
+            <label>Nueva tarifa por hora (MXN)</label>
+            <input type="number" id="admin-hora" step="0.01" min="1" />
+          </div>
+          <div>
+            <label>Nueva tarifa por día (MXN)</label>
+            <input type="number" id="admin-dia" step="0.01" min="1" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-verde" id="btn-guardar-tarifa">Publicar nueva tarifa vigente</button>
+
+        <div id="box-reportes" style="margin-top:1.25rem;"></div>
+        <div id="box-graficas" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:1.25rem; margin-top:1.5rem;">
+          <div class="chart-card">
+            <h3>Ingresos por sucursal (MXN)</h3>
+            <canvas id="graficaIngresosSucursal"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Bicicletas más rentadas</h3>
+            <canvas id="graficaTopBicicletas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: BICICLETAS -->
+      <div id="tab-bicis" class="crud-panel">
+        <h3>Bicicletas y Cambio de Estado con Motivo</h3>
+        <form id="form-bici">
+          <input type="hidden" id="bici-id" />
+          <div class="grid-2">
+            <div>
+              <label>Código interno (AAA-000)</label>
+              <input type="text" id="bici-codigo" placeholder="URB-010" required />
+            </div>
+            <div>
+              <label>Número de serie</label>
+              <input type="text" id="bici-serie" placeholder="SN-OAX-010" required />
+            </div>
+            <div>
+              <label>Tipo de bicicleta</label>
+              <select id="bici-tipo" required></select>
+            </div>
+            <div>
+              <label>Sucursal actual</label>
+              <select id="bici-sucursal" required></select>
+            </div>
+            <div>
+              <label>Estado operativo</label>
+              <select id="bici-estado" required></select>
+            </div>
+            <div>
+              <label>Marca</label>
+              <input type="text" id="bici-marca" required />
+            </div>
+            <div>
+              <label>Modelo</label>
+              <input type="text" id="bici-modelo" required />
+            </div>
+            <div>
+              <label>Rodada</label>
+              <input type="text" id="bici-rodada" placeholder="26 / 29 / 700c" required />
+            </div>
+            <div>
+              <label>Color</label>
+              <input type="text" id="bici-color" required />
+            </div>
+            <div>
+              <label>Fecha adquisición</label>
+              <input type="date" id="bici-fecha-adq" required />
+            </div>
+            <div>
+              <label>Costo adquisición (MXN)</label>
+              <input type="number" id="bici-costo" step="0.01" min="0" required />
+            </div>
+            <div>
+              <label>Velocidades (opcional)</label>
+              <input type="number" id="bici-vel" min="0" />
+            </div>
+            <div>
+              <label>Talla cuadro (opcional)</label>
+              <input type="text" id="bici-talla" placeholder="M / L / S" />
+            </div>
+            <div>
+              <label>Año (opcional)</label>
+              <input type="number" id="bici-anio" min="2000" />
+            </div>
+            <div>
+              <label>Autonomía km (eléctrica, opcional)</label>
+              <input type="number" id="bici-autonomia" step="0.1" min="0.1" />
+            </div>
+            <div>
+              <label>Capacidad batería (opcional)</label>
+              <input type="text" id="bici-bateria" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label>Motivo de cambio de estado </label>
+              <input type="text" id="bici-motivo" placeholder="Ej. Reasignación por temporada alta o ajuste mecánico" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-verde" id="btn-bici-guardar">Guardar bicicleta</button>
+          <button type="button" class="btn btn-gris" onclick="limpiarFormBici()">Limpiar</button>
+        </form>
+        <div id="tabla-bicis" class="table-wrap"></div>
+      </div>
+
+      <!-- TAB 3: TIPOS DE BICICLETA -->
+      <div id="tab-tipos" class="crud-panel">
+        <h3>Tipos de Bicicleta</h3>
+        <form id="form-tipo">
+          <input type="hidden" id="tipo-id" />
+          <div class="grid-2">
+            <div>
+              <label>Nombre</label>
+              <input type="text" id="tipo-nombre" required />
+            </div>
+            <div>
+              <label>Depósito en garantía (MXN)</label>
+              <input type="number" id="tipo-deposito" step="0.01" min="0" required />
+            </div>
+            <div>
+              <label>Edad / estatura recomendada</label>
+              <input type="text" id="tipo-edad" placeholder="18+ años · 1.60–1.85 m" required />
+            </div>
+            <div>
+              <label>Descripción</label>
+              <input type="text" id="tipo-desc" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-verde">Guardar tipo</button>
+          <button type="button" class="btn btn-gris" onclick="limpiarFormTipo()">Limpiar</button>
+        </form>
+        <div id="tabla-tipos" class="table-wrap"></div>
+      </div>
+
+      <!-- TAB 4: TEMPORADAS -->
+      <div id="tab-temporadas" class="crud-panel">
+        <h3>CRUD de Temporadas </h3>
+        <form id="form-temporada">
+          <input type="hidden" id="temp-id" />
+          <div class="grid-2">
+            <div>
+              <label>Nombre de temporada</label>
+              <input type="text" id="temp-nombre" placeholder="Guelaguetza / Día de Muertos" required />
+            </div>
+            <div>
+              <label>Fecha inicio</label>
+              <input type="date" id="temp-inicio" required />
+            </div>
+            <div>
+              <label>Fecha fin</label>
+              <input type="date" id="temp-fin" required />
+            </div>
+            <div>
+              <label>Incremento (%)</label>
+              <input type="number" id="temp-pct" step="0.01" min="0.01" placeholder="15" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-verde">Guardar temporada</button>
+          <button type="button" class="btn btn-gris" onclick="limpiarFormTemp()">Limpiar</button>
+        </form>
+        <div id="tabla-temporadas" class="table-wrap"></div>
+      </div>
+
+      <!-- TAB 5: SUCURSALES -->
+      <div id="tab-sucursales" class="crud-panel">
+        <h3>CRUD de Sucursales</h3>
+        <form id="form-sucursal">
+          <input type="hidden" id="suc-id" />
+          <div class="grid-2">
+            <div>
+              <label>Nombre</label>
+              <input type="text" id="suc-nombre" required />
+            </div>
+            <div>
+              <label>Colonia / Barrio</label>
+              <input type="text" id="suc-barrio" required />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label>Dirección</label>
+              <input type="text" id="suc-dir" required />
+            </div>
+            <div>
+              <label>Teléfono</label>
+              <input type="text" id="suc-tel" required />
+            </div>
+            <div>
+              <label>Latitud</label>
+              <input type="number" id="suc-lat" step="0.000001" required />
+            </div>
+            <div>
+              <label>Longitud</label>
+              <input type="number" id="suc-lng" step="0.000001" required />
+            </div>
+            <div>
+              <label>Activa</label>
+              <select id="suc-activa">
+                <option value="S">Sí (S)</option>
+                <option value="N">No (N)</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-verde">Guardar sucursal</button>
+          <button type="button" class="btn btn-gris" onclick="limpiarFormSuc()">Limpiar</button>
+        </form>
+        <div id="tabla-sucursales" class="table-wrap"></div>
+      </div>
+
+      <!-- TAB 6: USUARIOS -->
+      <div id="tab-usuarios" class="crud-panel">
+        <h3>Gestión de Usuarios, Empleados, Roles y Estado de Cuenta</h3>
+        <form id="form-usuario">
+          <input type="hidden" id="usr-id" />
+          <div class="grid-2">
+            <div>
+              <label>Correo electrónico</label>
+              <input type="email" id="usr-correo" required />
+            </div>
+            <div>
+              <label>Contraseña (requerida al crear usuario nuevo)</label>
+              <input type="password" id="usr-pass" minlength="6" />
+            </div>
+            <div>
+              <label>Rol</label>
+              <select id="usr-rol" required></select>
+            </div>
+            <div>
+              <label>Estado de cuenta</label>
+              <select id="usr-estado">
+                <option value="ACTIVA">ACTIVA</option>
+                <option value="BLOQUEADA">BLOQUEADA</option>
+              </select>
+            </div>
+            <div>
+              <label>Sucursal (si es EMPLEADO)</label>
+              <select id="usr-sucursal"></select>
+            </div>
+            <div>
+              <label>Nombres (si es EMPLEADO)</label>
+              <input type="text" id="usr-nombres" placeholder="Ej. Sofía" />
+            </div>
+            <div>
+              <label>Apellidos (si es EMPLEADO)</label>
+              <input type="text" id="usr-apellidos" placeholder="Ej. López Cruz" />
+            </div>
+            <div>
+              <label>Puesto (si es EMPLEADO)</label>
+              <input type="text" id="usr-puesto" placeholder="Mostrador / Mecánico" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-verde">Guardar usuario</button>
+          <button type="button" class="btn btn-gris" onclick="limpiarFormUsr()">Limpiar</button>
+        </form>
+        <div id="tabla-usuarios" class="table-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="greca" aria-hidden="true"></div>
+    <div class="site-footer__in">
+      <div class="site-footer__marca">
+        <img src="/img/logo-claro.png" alt="" />
+        <div><strong>Padiuxhi Bike</strong><span>Oaxaca a tu propio ritmo</span></div>
+      </div>
+      <p>Padiuxhi Bike · Sistema de Reservas de Bicicletas en Oaxaca</p>
+    </div>
+  </footer>
+
+  <script>
+    let puntosCatalogo = [];
+    let chartIngresosInstance = null;
+    let chartTopInstance = null;
+    let cacheBicis = [];
+    let cacheTipos = [];
+    let cacheTemps = [];
+    let cacheSucs = [];
+    let cacheUsrs = [];
+    let cacheRoles = [];
+
+    function mostrarMsgAdmin(texto, ok = true) {
+      const el = document.getElementById('msg-admin');
+      el.className = ok ? 'msg-ok' : 'msg-err';
+      el.textContent = texto;
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('activa'));
+        document.querySelectorAll('.crud-panel').forEach(p => p.classList.remove('activa'));
+        btn.classList.add('activa');
+        document.getElementById(btn.dataset.tab).classList.add('activa');
+      });
+    });
+
+    async function iniciar() {
+      const resSes = await fetch('/api/sesion');
+      const { user } = await resSes.json();
+      const info = document.getElementById('info-usuario');
+      const aviso = document.getElementById('aviso-acceso');
+
+      if (!user) {
+        info.textContent = 'Sin sesión';
+        aviso.style.display = 'block';
+        aviso.innerHTML = '<h2>Acceso restringido</h2><p>Inicia sesión en <a href="/login.html">/login.html</a> con una cuenta de Empleado o Administrador.</p>';
+        return;
+      }
+
+      info.textContent = `${user.nombre} · ${user.rol}`;
+
+      if (user.rol === 'CLIENTE') {
+        aviso.style.display = 'block';
+        aviso.innerHTML = '<h2>Acceso denegado para rol CLIENTE</h2><p>Esta vista es exclusiva para personal operativo y administración. Ve a <a href="/reservas.html">/reservas.html</a>.</p>';
+        return;
+      }
+
+      document.getElementById('sec-mostrador').style.display = 'block';
+      document.getElementById('sec-taller').style.display = 'block';
+      cargarMostrador();
+      cargarTaller();
+
+      if (user.rol === 'ADMINISTRADOR') {
+        document.getElementById('sec-admin').style.display = 'block';
+        await Promise.all([
+          cargarAdmin(),
+          cargarCrudBicicletas(),
+          cargarCrudTipos(),
+          cargarCrudTemporadas(),
+          cargarCrudSucursales(),
+          cargarCrudUsuarios(),
+        ]);
+      }
+    }
+
+    async function cargarMostrador() {
+      const [resR, resS, resP] = await Promise.all([
+        fetch('/api/mostrador/reservas'),
+        fetch('/api/sucursales'),
+        fetch('/api/puntos-inspeccion'),
+      ]);
+      const reservas = await resR.json();
+      const sucursales = await resS.json();
+      puntosCatalogo = await resP.json();
+
+      const selRes = document.getElementById('sel-reserva');
+      if (Array.isArray(reservas)) {
+        selRes.innerHTML = reservas.map(r =>
+          `<option value="${r.ID_RESERVA}">${r.FOLIO} · ${r.CLIENTE} (${r.ESTADO_RESERVA})</option>`
+        ).join('');
+        if (reservas.length > 0) cargarBicisDeReserva(reservas[0].ID_RESERVA);
+      }
+
+      const selSuc = document.getElementById('sel-suc-dev');
+      if (Array.isArray(sucursales)) {
+        selSuc.innerHTML = sucursales.map(s => `<option value="${s.ID_SUCURSAL}">${s.NOMBRE}</option>`).join('');
+      }
+
+      const contChk = document.getElementById('lista-checklist');
+      if (Array.isArray(puntosCatalogo)) {
+        contChk.innerHTML = puntosCatalogo.map(p => `
+          <div class="check-row">
+            <span><strong>${p.NOMBRE}</strong> <small style="color:#5a554d;">(${p.APLICA_A})</small></span>
+            <select data-punto="${p.ID_PUNTO}" class="chk-resultado">
+              <option value="CORRECTO">Correcto</option>
+              <option value="REQUIERE_AJUSTE">Requiere ajuste</option>
+              <option value="FALLA">Falla</option>
+            </select>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function cargarBicisDeReserva(idReserva) {
+      const res = await fetch(`/api/mostrador/reservas/${idReserva}/bicicletas`);
+      const bicis = await res.json();
+      const sel = document.getElementById('sel-bici-res');
+      sel.innerHTML = Array.isArray(bicis)
+        ? bicis.map(b => `<option value="${b.ID_BICICLETA}">${b.CODIGO_INTERNO} · ${b.TIPO_NOMBRE} (${b.MARCA})</option>`).join('')
+        : '';
+    }
+
+    document.getElementById('sel-reserva').addEventListener('change', (e) => {
+      cargarBicisDeReserva(e.target.value);
+    });
+
+    function leerChecklist() {
+      return Array.from(document.querySelectorAll('.chk-resultado')).map(el => ({
+        id_punto: Number(el.dataset.punto),
+        resultado: el.value,
+      }));
+    }
+
+    document.getElementById('btn-entregar').addEventListener('click', async () => {
+      const msg = document.getElementById('msg-mostrador');
+      const res = await fetch('/api/mostrador/entregar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_reserva: document.getElementById('sel-reserva').value,
+          id_bicicleta: document.getElementById('sel-bici-res').value,
+          id_metodo_pago: document.getElementById('sel-metodo').value,
+          checklist: leerChecklist(),
+        }),
+      });
+      const out = await res.json();
+      msg.className = res.ok ? 'msg-ok' : 'msg-err';
+      msg.textContent = out.mensaje || out.error;
+      cargarMostrador();
+    });
+
+    document.getElementById('btn-devolver').addEventListener('click', async () => {
+      const msg = document.getElementById('msg-mostrador');
+      const res = await fetch('/api/mostrador/devolver', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_reserva: document.getElementById('sel-reserva').value,
+          id_bicicleta: document.getElementById('sel-bici-res').value,
+          id_sucursal_devolucion: document.getElementById('sel-suc-dev').value,
+          id_metodo_pago: document.getElementById('sel-metodo').value,
+          fecha_devolucion_real: document.getElementById('dt-devolucion').value || null,
+          monto_dano: document.getElementById('num-dano').value,
+          checklist: leerChecklist(),
+        }),
+      });
+      const out = await res.json();
+      msg.className = res.ok ? 'msg-ok' : 'msg-err';
+      msg.textContent = res.ok
+        ? `${out.mensaje} Retraso: ${out.minutos_retraso} min · Recargo: $${out.recargo_retraso} · Reembolso depósito: $${out.reembolso_deposito}`
+        : out.error;
+      cargarMostrador();
+      cargarTaller();
+    });
+
+    async function cargarTaller() {
+      const res = await fetch('/api/taller/ordenes');
+      if (!res.ok) return;
+      const ordenes = await res.json();
+      const box = document.getElementById('tabla-ordenes');
+      box.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Orden</th>
+              <th>Bici</th>
+              <th>Estado bici</th>
+              <th>Trabajo</th>
+              <th>Estado orden</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ordenes.map(o => `
+              <tr>
+                <td>#${o.ID_ORDEN}</td>
+                <td><strong>${o.CODIGO_INTERNO}</strong></td>
+                <td>${o.ESTADO_BICICLETA}</td>
+                <td>${o.DESCRIPCION_TRABAJO}</td>
+                <td>${o.ESTADO_ORDEN}</td>
+                <td>
+                  ${o.ESTADO_ORDEN !== 'CERRADA'
+                    ? `<button type="button" class="btn btn-verde btn-sm" onclick="cerrarOrden(${o.ID_ORDEN})">Cerrar y liberar</button>`
+                    : 'Cerrada'}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    document.getElementById('btn-abrir-orden').addEventListener('click', async () => {
+      const msg = document.getElementById('msg-taller');
+      const res = await fetch('/api/taller/ordenes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_bicicleta: document.getElementById('taller-id-bici').value,
+          costo_mano_obra: document.getElementById('taller-mo').value,
+          descripcion_trabajo: document.getElementById('taller-desc').value,
+        }),
+      });
+      const out = await res.json();
+      msg.className = res.ok ? 'msg-ok' : 'msg-err';
+      msg.textContent = out.mensaje || out.error;
+      cargarTaller();
+    });
+
+    window.cerrarOrden = async function (idOrden) {
+      const res = await fetch(`/api/taller/ordenes/${idOrden}/cerrar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estado_final_bici: 'Disponible' }),
+      });
+      const out = await res.json();
+      const msg = document.getElementById('msg-taller');
+      msg.className = res.ok ? 'msg-ok' : 'msg-err';
+      msg.textContent = out.mensaje || out.error;
+      cargarTaller();
+    };
+
+    async function cargarAdmin() {
+      const [resCat, resRep] = await Promise.all([
+        fetch('/api/catalogo'),
+        fetch('/api/admin/reportes'),
+      ]);
+      const cat = await resCat.json();
+      const rep = await resRep.json();
+
+      if (Array.isArray(cat)) {
+        document.getElementById('admin-sel-tipo').innerHTML = cat
+          .map(c => `<option value="${c.ID_TIPO}">${c.NOMBRE} (Actual: $${c.PRECIO_HORA}/h · $${c.PRECIO_DIA}/día)</option>`)
+          .join('');
+      }
+
+      if (rep.ingresos_sucursal) {
+        document.getElementById('box-reportes').innerHTML = `
+          <h3>Ingresos por sucursal</h3>
+          <ul>${rep.ingresos_sucursal.map(i => `<li><strong>${i.SUCURSAL}:</strong> $${Number(i.TOTAL_INGRESOS).toFixed(2)} MXN</li>`).join('')}</ul>
+          <h3>Alerta RN-15: Bicicletas con más de 15 días sin revisión periódica</h3>
+          <p>Total en alerta: <strong>${rep.alertas_sin_revision.length}</strong></p>
+        `;
+      }
+
+      cargarGraficasReportes(rep.ingresos_sucursal);
+    }
+
+    document.getElementById('btn-guardar-tarifa').addEventListener('click', async () => {
+      const res = await fetch('/api/admin/tarifas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_tipo: document.getElementById('admin-sel-tipo').value,
+          precio_hora: document.getElementById('admin-hora').value,
+          precio_dia: document.getElementById('admin-dia').value,
+        }),
+      });
+      const out = await res.json();
+      mostrarMsgAdmin(out.mensaje || out.error, res.ok);
+      cargarAdmin();
+    });
+
+    // BICICLETAS CRUD 
+    async function cargarCrudBicicletas() {
+      const res = await fetch('/api/admin/bicicletas');
+      if (!res.ok) return;
+      const data = await res.json();
+      cacheBicis = data.bicicletas || [];
+      document.getElementById('bici-tipo').innerHTML = (data.tipos || []).map(t => `<option value="${t.ID_TIPO}">${t.NOMBRE}</option>`).join('');
+      document.getElementById('bici-sucursal').innerHTML = (data.sucursales || []).map(s => `<option value="${s.ID_SUCURSAL}">${s.NOMBRE}</option>`).join('');
+      document.getElementById('bici-estado').innerHTML = (data.estados || []).map(e => `<option value="${e.ID_ESTADO}">${e.NOMBRE}</option>`).join('');
+
+      document.getElementById('tabla-bicis').innerHTML = `
+        <table>
+          <thead><tr><th>Código</th><th>Tipo</th><th>Sucursal</th><th>Estado</th><th>Marca / Modelo</th><th>Acciones</th></tr></thead>
+          <tbody>
+            ${cacheBicis.map(b => `
+              <tr>
+                <td><strong>${b.CODIGO_INTERNO}</strong></td>
+                <td>${b.TIPO_NOMBRE}</td>
+                <td>${b.SUCURSAL_NOMBRE}</td>
+                <td>${b.ESTADO_NOMBRE}</td>
+                <td>${b.MARCA} ${b.MODELO} (${b.COLOR})</td>
+                <td>
+                  <button type="button" class="btn btn-sm" onclick="editarBici(${b.ID_BICICLETA})">Editar</button>
+                  <button type="button" class="btn btn-barro btn-sm" onclick="eliminarBici(${b.ID_BICICLETA})">Eliminar</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.editarBici = function (id) {
+      const b = cacheBicis.find(x => Number(x.ID_BICICLETA) === Number(id));
+      if (!b) return;
+      document.getElementById('bici-id').value = b.ID_BICICLETA;
+      document.getElementById('bici-codigo').value = b.CODIGO_INTERNO;
+      document.getElementById('bici-serie').value = b.NUMERO_SERIE;
+      document.getElementById('bici-tipo').value = b.ID_TIPO;
+      document.getElementById('bici-sucursal').value = b.ID_SUCURSAL_ACTUAL;
+      document.getElementById('bici-estado').value = b.ID_ESTADO;
+      document.getElementById('bici-marca').value = b.MARCA;
+      document.getElementById('bici-modelo').value = b.MODELO;
+      document.getElementById('bici-rodada').value = b.RODADA;
+      document.getElementById('bici-color').value = b.COLOR;
+      document.getElementById('bici-fecha-adq').value = b.FECHA_ADQUISICION || '';
+      document.getElementById('bici-costo').value = b.COSTO_ADQUISICION;
+      document.getElementById('bici-vel').value = b.NUMERO_VELOCIDADES ?? '';
+      document.getElementById('bici-talla').value = b.TALLA_CUADRO ?? '';
+      document.getElementById('bici-anio').value = b.ANIO ?? '';
+      document.getElementById('bici-autonomia').value = b.AUTONOMIA_KM ?? '';
+      document.getElementById('bici-bateria').value = b.CAPACIDAD_BATERIA ?? '';
+      document.getElementById('bici-motivo').value = '';
+    };
+
+    window.limpiarFormBici = function () {
+      document.getElementById('form-bici').reset();
+      document.getElementById('bici-id').value = '';
+    };
+
+    window.eliminarBici = async function (id) {
+      const res = await fetch(`/api/admin/bicicletas/${id}`, { method: 'DELETE' });
+      const out = await res.json();
+      mostrarMsgAdmin(out.mensaje || out.error, res.ok);
+      cargarCrudBicicletas();
+    };
+
+    document.getElementById('form-bici').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('bici-id').value;
+      const payload = {
+        codigo_interno: document.getElementById('bici-codigo').value,
+        numero_serie: document.getElementById('bici-serie').value,
+        id_tipo: document.getElementById('bici-tipo').value,
+        id_sucursal_actual: document.getElementById('bici-sucursal').value,
+        id_estado: document.getElementById('bici-estado').value,
+        marca: document.getElementById('bici-marca').value,
+        modelo: document.getElementById('bici-modelo').value,
+        rodada: document.getElementById('bici-rodada').value,
+        color: document.getElementById('bici-color').value,
+        fecha_adquisicion: document.getElementById('bici-fecha-adq').value,
+        costo_adquisicion: document.getElementById('bici-costo').value,
+        numero_velocidades: document.getElementById('bici-vel').value,
+        talla_cuadro: document.getElementById('bici-talla').value,
+        anio: document.getElementById('bici-anio').value,
+        autonomia_km: document.getElementById('bici-autonomia').value,
+        capacidad_bateria: document.getElementById('bici-bateria').value,
+        motivo_cambio: document.getElementById('bici-motivo').value,
+      };
+      const res = await fetch(id ? `/api/admin/bicicletas/${id}` : '/api/admin/bicicletas', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+      mostrarMsgAdmin(out.mensaje || out.error, res.ok);
+      if (res.ok) {
+        limpiarFormBici();
+        cargarCrudBicicletas();
+      }
+    });
+
+    // TIPOS CRUD
+    async function cargarCrudTipos() {
+      const res = await fetch('/api/admin/tipos');
+      if (!res.ok) return;
+      cacheTipos = await res.json();
+      document.getElementById('tabla-tipos').innerHTML = `
+        <table>
+          <thead><tr><th>Nombre</th><th>Depósito</th><th>Edad / Estatura</th><th>Descripción</th><th>Acciones</th></tr></thead>
+          <tbody>
+            ${cacheTipos.map(t => `
+              <tr>
+                <td><strong>${t.NOMBRE}</strong></td>
+                <td>$${Number(t.DEPOSITO_GARANTIA).toFixed(2)} MXN</td>
+                <td>${t.EDAD_ESTATURA_REC}</td>
+                <td>${t.DESCRIPCION}</td>
+                <td>
+                  <button type="button" class="btn btn-sm" onclick="editarTipo(${t.ID_TIPO})">Editar</button>
+                  <button type="button" class="btn btn-barro btn-sm" onclick="eliminarTipo(${t.ID_TIPO})">Eliminar</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.editarTipo = function (id) {
+      const t = cacheTipos.find(x => Number(x.ID_TIPO) === Number(id));
+      if (!t) return;
+      document.getElementById('tipo-id').value = t.ID_TIPO;
+      document.getElementById('tipo-nombre').value = t.NOMBRE;
+      document.getElementById('tipo-deposito').value = t.DEPOSITO_GARANTIA;
+      document.getElementById('tipo-edad').value = t.EDAD_ESTATURA_REC;
+      document.getElementById('tipo-desc').value = t.DESCRIPCION;
+    };
+
+    window.limpiarFormTipo = function () {
+      document.getElementById('form-tipo').reset();
+      document.getElementById('tipo-id').value = '';
+    };
+
+    window.eliminarTipo = async function (id) {
+      const res = await fetch(`/api/admin/tipos/${id}`, { method: 'DELETE' });
+      const out = await res.json();
+      mostrarMsgAdmin(out.mensaje || out.error, res.ok);
+      cargarCrudTipos();
+    };
+
+    document.getElementById('form-tipo').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('tipo-id').value;
+      const payload = {
+        nombre: document.getElementById('tipo-nombre').value,
+        deposito_garantia: document.getElementById('tipo-deposito').value,
+        edad_estatura_rec: document.getElementById('tipo-edad').value,
+        descripcion: document.getElementById('tipo-desc').value,
+      };
+      const res = await fetch(id ? `/api/admin/tipos/${id}` : '/api/admin/tipos', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+      mostrarMsgAdmin(out.mensaje || out.error, res.ok);
+      if (res.ok) {
+        limpiarFormTipo();
+        cargarCrudTipos();
+        cargarAdmin();
+      }
+    });
+
+    // TEMPORADAS CRUD 
+    async function cargarCrudTemporadas() {
+      const res = await fetch('/api/admin/temporadas');
+      if (!res.ok) return;
+      cacheTemps = await res.json();
+      document.getElementById('tabla-temporadas').innerHTML = `
+        <table>
+          <thead><tr><th>Nombre</th><th>Inicio</th><th>Fin</th><th>Incremento</th><th>Acciones</th></tr></thead>
+          <tbody>
+            ${cacheTemps.map(t => `
+              <tr>
+                <td><strong>${t.NOMBRE}</strong></td>
+                <td>${t.FECHA_INICIO}</td>
+                <td>${t.FECHA_FIN}</td>
+                <td>+${Number(t.PORCENTAJE_INCREMENTO).toFixed(2)}%</td>
+                <td>
+                  <button type="button" class="btn btn-sm" onclick="editarTemp(${t.ID_TEMPORADA})">Editar</button>
+                  <button type="button" class="btn btn-barro btn-sm" onclick="eliminarTemp(${t.ID_TEMPORADA})">Eliminar</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.editarTemp = function (id) {
+      const t = cacheTemps.find(x => Number(x.ID_TEMPORADA) === Number(id));
+      if (!t) return;
+      document.getElementById('temp-id').value = t.ID_TEMPORADA;
+      document.getElementById('temp-nombre').value = t.NOMBRE;
+      document.getElementById('temp-inicio').value = t.FECHA_INICIO;
+      document.getElementById('temp-fin').value = t.FECHA_FIN;
+      document.getElementById('temp-pct').value = t.PORCENTAJE_INCREMENTO;
+    };
+
+    window.limpiarFormTemp = function () {
+      document.getElementById('form-temporada').reset();
+      document.getElementById('temp-id').value = '';
+    };
+
+    window.eliminarTemp = async function (id) {
+      const res = await fetch(`/api/admin/temporadas/${id}`, { method: 'DELETE' });
+      const out = await res.json();
+      mostrarMsgAdmin(out.mensaje || out.error, res.ok);
+      cargarCrudTemporadas();
+    };
+
+    document.getElementById('form-temporada').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('temp-id').value;
+      const payload = {
+        nombre: document.getElementById('temp-nombre').value,
+        fecha_inicio: document.getElementById('temp-inicio').value,
+        fecha_fin: document.getElementById('temp-fin').value,
+        porcentaje_incremento: document.getElementById('temp-pct').value,
+      };
+      const res = await fetch(id ? `/api/admin/temporadas/${id}` : '/api/admin/temporadas', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+      mostrarMsgAdmin(out.mensaje || out.error, res.ok);
+      if (res.ok) {
+        limpiarFormTemp();
+        cargarCrudTemporadas();
+      }
+    });
+
+    // SUCURSALES CRUD
+    async function cargarCrudSucursales() {
+      const res = await fetch('/api/admin/sucursales');
+      if (!res.ok) return;
+      cacheSucs = await res.json();
+      document.getElementById('tabla-sucursales').innerHTML = `
+        <table>
+          <thead><tr><th>Nombre</th><th>Barrio</th><th>Dirección</th><th>Teléfono</th><th>Activa</th><th>Acción</th></tr></thead>
+          <tbody>
+            ${cacheSucs.map(s => `
+              <tr>
+                <td><strong>${s.NOMBRE}</strong></td>
+                <td>${s.COLONIA_BARRIO}</td>
+                <td>${s.DIRECCION}</td>
+                <td>${s.TELEFONO}</td>
+                <td>${s.ACTIVA}</td>
+                <td><button type="button" class="btn btn-sm" onclick="editarSuc(${s.ID_SUCURSAL})">Editar</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.editarSuc = function (id) {
+      const s = cacheSucs.find(x => Number(x.ID_SUCURSAL) === Number(id));
+      if (!s) return;
+      document.getElementById('suc-id').value = s.ID_SUCURSAL;
+      document.getElementById('suc-nombre').value = s.NOMBRE;
+      document.getElementById('suc-barrio').value = s.COLONIA_BARRIO;
+      document.getElementById('suc-dir').value = s.DIRECCION;
+      document.getElementById('suc-tel').value = s.TELEFONO;
+      document.getElementById('suc-lat').value = s.LATITUD;
+      document.getElementById('suc-lng').value = s.LONGITUD;
+      document.getElementById('suc-activa').value = s.ACTIVA;
+    };
+
+    window.limpiarFormSuc = function () {
+      document.getElementById('form-sucursal').reset();
+      document.getElementById('suc-id').value = '';
+    };
+
+    document.getElementById('form-sucursal').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('suc-id').value;
+      const payload = {
+        nombre: document.getElementById('suc-nombre').value,
+        colonia_barrio: document.getElementById('suc-barrio').value,
+        direccion: document.getElementById('suc-dir').value,
+        telefono: document.getElementById('suc-tel').value,
+        latitud: document.getElementById('suc-lat').value,
+        longitud: document.getElementById('suc-lng').value,
+        activa: document.getElementById('suc-activa').value,
+      };
+      const res = await fetch(id ? `/api/admin/sucursales/${id}` : '/api/admin/sucursales', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+      mostrarMsgAdmin(out.mensaje || out.error, res.ok);
+      if (res.ok) {
+        limpiarFormSuc();
+        cargarCrudSucursales();
+      }
+    });
+
+    // USUARIOS Y EMPLEADOS CRUD 
+    async function cargarCrudUsuarios() {
+      const [resUsr, resSuc] = await Promise.all([
+        fetch('/api/admin/usuarios'),
+        fetch('/api/sucursales'),
+      ]);
+      if (!resUsr.ok) return;
+      const data = await resUsr.json();
+      const sucs = resSuc.ok ? await resSuc.json() : [];
+
+      cacheUsrs = data.usuarios || [];
+      cacheRoles = data.roles || [];
+
+      document.getElementById('usr-rol').innerHTML = cacheRoles
+        .map(r => `<option value="${r.ID_ROL}">${r.NOMBRE}</option>`)
+        .join('');
+
+      document.getElementById('usr-sucursal').innerHTML = (Array.isArray(sucs) ? sucs : [])
+        .map(s => `<option value="${s.ID_SUCURSAL}">${s.NOMBRE}</option>`)
+        .join('');
+
+      document.getElementById('tabla-usuarios').innerHTML = `
+        <table>
+          <thead><tr><th>ID</th><th>Correo</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Acción</th></tr></thead>
+          <tbody>
+            ${cacheUsrs.map(u => `
+              <tr>
+                <td>#${u.ID_USUARIO}</td>
+                <td>${u.CORREO}</td>
+                <td>${u.PERSONA || '—'}</td>
+                <td>${u.ROL_NOMBRE}</td>
+                <td>${u.ESTADO_CUENTA}</td>
+                <td><button type="button" class="btn btn-sm" onclick="editarUsr(${u.ID_USUARIO})">Editar</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.editarUsr = function (id) {
+      const u = cacheUsrs.find(x => Number(x.ID_USUARIO) === Number(id));
+      if (!u) return;
+      document.getElementById('usr-id').value = u.ID_USUARIO;
+      document.getElementById('usr-correo').value = u.CORREO;
+      document.getElementById('usr-pass').value = '';
+      document.getElementById('usr-rol').value = u.ID_ROL;
+      document.getElementById('usr-estado').value = u.ESTADO_CUENTA;
+      document.getElementById('usr-nombres').value = '';
+      document.getElementById('usr-apellidos').value = '';
+      document.getElementById('usr-puesto').value = '';
+    };
+
+    window.limpiarFormUsr = function () {
+      document.getElementById('form-usuario').reset();
+      document.getElementById('usr-id').value = '';
+    };
+
+    document.getElementById('form-usuario').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('usr-id').value;
+      const payload = {
+        correo: document.getElementById('usr-correo').value,
+        password: document.getElementById('usr-pass').value,
+        id_rol: document.getElementById('usr-rol').value,
+        estado_cuenta: document.getElementById('usr-estado').value,
+        id_sucursal: document.getElementById('usr-sucursal').value,
+        nombres: document.getElementById('usr-nombres').value,
+        apellidos: document.getElementById('usr-apellidos').value,
+        puesto: document.getElementById('usr-puesto').value,
+      };
+      const res = await fetch(id ? `/api/admin/usuarios/${id}` : '/api/admin/usuarios', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+      mostrarMsgAdmin(out.mensaje || out.error, res.ok);
+      if (res.ok) {
+        limpiarFormUsr();
+        cargarCrudUsuarios();
+      }
+    });
+
+    async function cargarGraficasReportes(ingresosDesdeRep = []) {
+      try {
+        const ctxIng = document.getElementById('graficaIngresosSucursal');
+        const ctxTop = document.getElementById('graficaTopBicicletas');
+
+        let datosIngresos = Array.isArray(ingresosDesdeRep)
+          ? ingresosDesdeRep.map(i => ({
+              sucursal: i.SUCURSAL,
+              total: Number(i.TOTAL_INGRESOS || 0),
+            }))
+          : [];
+
+        let datosTop = [];
+        const resp = await fetch('/api/reportes/graficas');
+        if (resp.ok) {
+          const data = await resp.json();
+          if (!datosIngresos.length && Array.isArray(data.ingresosPorSucursal)) {
+            datosIngresos = data.ingresosPorSucursal;
+          }
+          if (Array.isArray(data.topBicicletas)) {
+            datosTop = data.topBicicletas;
+          }
+        } else {
+          console.warn('Respuesta no OK en /api/reportes/graficas:', resp.status);
+        }
+
+        if (ctxIng && datosIngresos.length > 0) {
+          if (chartIngresosInstance) chartIngresosInstance.destroy();
+          chartIngresosInstance = new Chart(ctxIng, {
+            type: 'bar',
+            data: {
+              labels: datosIngresos.map(x => x.sucursal),
+              datasets: [{
+                label: 'Ingresos ($ MXN)',
+                data: datosIngresos.map(x => x.total),
+                backgroundColor: ['#5E8C6A', '#F4A300', '#2E4E8F'],
+                borderRadius: 6,
+              }],
+            },
+            options: {
+              responsive: true,
+              plugins: { legend: { display: false } },
+              scales: { y: { beginAtZero: true } },
+            },
+          });
+        }
+
+        if (ctxTop && datosTop.length > 0) {
+          if (chartTopInstance) chartTopInstance.destroy();
+          chartTopInstance = new Chart(ctxTop, {
+            type: 'bar',
+            data: {
+              labels: datosTop.map(x => x.codigo),
+              datasets: [{
+                label: 'Total de rentas',
+                data: datosTop.map(x => x.rentas),
+                backgroundColor: ['#A4133C', '#F4A300', '#2E4E8F', '#5E8C6A', '#2B2B2B'],
+                borderRadius: 6,
+              }],
+            },
+            options: {
+              responsive: true,
+              indexAxis: 'y',
+              plugins: { legend: { display: false } },
+              scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+            },
+          });
+        }
+      } catch (err) {
+        console.error('Error cargando gráficas:', err);
+      }
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cotizador y Reservas | Padiuxhi Bike</title>
+  <link rel="icon" type="image/png" href="/img/logo-oscuro.png" />
+  <link rel="preload" href="/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/brand.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header__in">
+      <a class="marca" href="/">
+        <img src="/img/logo-oscuro.png" alt="" width="46" height="46" />
+        <span class="marca__txt">Padiuxhi Bike<small>Oaxaca</small></span>
+      </a>
+      <nav class="nav">
+        <a href="/">Inicio</a>
+        <a href="/login.html">Cuenta / Login</a>
+        <span id="estado-sesion"></span>
+      </nav>
+    </div>
+  </header>
+
+  <section class="page-hero">
+    <div class="page-hero__in">
+      <p class="eyebrow">Reserva en línea</p>
+      <h1>Cotizador y Reservas</h1>
+      <p>Elige tu bicicleta y tus fechas, y recoge en cualquiera de nuestras sucursales.</p>
+    </div>
+  </section>
+  <div class="banderines" aria-hidden="true"></div>
+
+  <main class="pagina">
+    <section class="card card--rojo">
+      <h2>1. Cotizar y buscar bicicletas disponibles</h2>
+      <div class="grid-2">
+        <div>
+          <label>Tipo de bicicleta</label>
+          <select id="sel-tipo"></select>
+        </div>
+        <div>
+          <label>Cantidad (1 a 5)</label>
+          <input type="number" id="num-cantidad" min="1" max="5" value="1" />
+        </div>
+        <div>
+          <label>Sucursal de recogida</label>
+          <select id="sel-suc-rec"></select>
+        </div>
+        <div>
+          <label>Sucursal de devolución</label>
+          <select id="sel-suc-dev"></select>
+        </div>
+        <div>
+          <label>Fecha y hora de inicio</label>
+          <input type="datetime-local" id="dt-inicio" required />
+        </div>
+        <div>
+          <label>Fecha y hora de fin</label>
+          <input type="datetime-local" id="dt-fin" required />
+        </div>
+      </div>
+
+      <button type="button" class="btn" id="btn-cotizar">Cotizar y buscar bicis</button>
+      <div id="msg-cotiza" class="msg-err"></div>
+      <div id="box-cotizacion"></div>
+    </section>
+
+    <section class="card card--verde">
+      <h2>2. Seleccionar bicicletas y confirmar reserva</h2>
+      <div id="lista-bicis">Busca disponibilidad para ver las bicicletas libres.</div>
+      <button type="button" class="btn btn-verde" id="btn-reservar">Confirmar reserva</button>
+      <div id="msg-reserva"></div>
+    </section>
+
+    <section id="sec-pago-simulado" class="card card--azul" style="display:none;">
+      <h2>Pago de anticipo y Comprobante</h2>
+      <div class="grid-2">
+        <div>
+          <label>Reserva seleccionada</label>
+          <select id="pago-sel-reserva"></select>
+        </div>
+        <div>
+          <label>Método de pago </label>
+          <select id="pago-metodo">
+            <option value="TARJETA">Tarjeta </option>
+            <option value="TRANSFERENCIA">Transferencia </option>
+            <option value="EFECTIVO">Efectivo</option>
+          </select>
+        </div>
+        <div>
+          <label>Nombre del titular </label>
+          <input type="text" id="pago-titular" placeholder="Ej. Emma Schneider" />
+        </div>
+        <div>
+          <label>Número de tarjeta </label>
+          <input type="text" id="pago-tarjeta" maxlength="19" placeholder="4111 •••• •••• 1111" />
+        </div>
+      </div>
+      <button type="button" class="btn btn-verde" id="btn-pagar-simulado">Pago de anticipo</button>
+      <div id="msg-pago"></div>
+      <div id="box-comprobante" style="margin-top:1rem;"></div>
+    </section>
+
+    <section class="card card--amarillo">
+      <h2>3. Mis reservas</h2>
+      <div id="box-mis-reservas">Inicia sesión como cliente para consultar tus reservas.</div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="greca" aria-hidden="true"></div>
+    <div class="site-footer__in">
+      <div class="site-footer__marca">
+        <img src="/img/logo-claro.png" alt="" />
+        <div><strong>Padiuxhi Bike</strong><span>Oaxaca a tu propio ritmo</span></div>
+      </div>
+      <p>Padiuxhi Bike · Sistema de Reservas de Bicicletas en Oaxaca</p>
+    </div>
+  </footer>
+
+  <script>
+    let usuarioActual = null;
+
+    async function inicializar() {
+      const [resCat, resSuc, resSes] = await Promise.all([
+        fetch('/api/catalogo'),
+        fetch('/api/sucursales'),
+        fetch('/api/sesion'),
+      ]);
+
+      const catalogo = await resCat.json();
+      const sucursales = await resSuc.json();
+      const sesion = await resSes.json();
+
+      usuarioActual = sesion.user;
+      document.getElementById('estado-sesion').textContent = usuarioActual
+        ? `Sesión: ${usuarioActual.nombre} (${usuarioActual.rol})`
+        : 'Sin sesión iniciada';
+
+      const selTipo = document.getElementById('sel-tipo');
+      if (Array.isArray(catalogo)) {
+        selTipo.innerHTML = catalogo.map(c => `<option value="${c.ID_TIPO}">${c.NOMBRE}</option>`).join('');
+      }
+
+      const selRec = document.getElementById('sel-suc-rec');
+      const selDev = document.getElementById('sel-suc-dev');
+      if (Array.isArray(sucursales)) {
+        const opts = sucursales.map(s => `<option value="${s.ID_SUCURSAL}">${s.NOMBRE}</option>`).join('');
+        selRec.innerHTML = opts;
+        selDev.innerHTML = opts;
+      }
+
+      if (usuarioActual) {
+        cargarMisReservas();
+      }
+    }
+
+    document.getElementById('btn-cotizar').addEventListener('click', async () => {
+      const msg = document.getElementById('msg-cotiza');
+      const boxCot = document.getElementById('box-cotizacion');
+      const listaBicis = document.getElementById('lista-bicis');
+      msg.textContent = '';
+      boxCot.innerHTML = '';
+      listaBicis.innerHTML = 'Buscando bicicletas...';
+
+      const id_tipo = document.getElementById('sel-tipo').value;
+      const cantidad = Number(document.getElementById('num-cantidad').value || 1);
+      const id_sucursal = document.getElementById('sel-suc-rec').value;
+      const inicio = document.getElementById('dt-inicio').value;
+      const fin = document.getElementById('dt-fin').value;
+
+      if (!inicio || !fin) {
+        msg.textContent = 'Selecciona fecha y hora de inicio y de fin.';
+        listaBicis.innerHTML = '';
+        return;
+      }
+
+      const resCot = await fetch('/api/cotizar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_tipo, cantidad, inicio, fin }),
+      });
+      const cot = await resCot.json();
+
+      if (!resCot.ok) {
+        msg.textContent = cot.error || 'No se pudo cotizar.';
+        listaBicis.innerHTML = '';
+        return;
+      }
+
+      boxCot.innerHTML = `
+        <div class="resumen">
+          <strong>Resumen de cotización (${cot.cantidad} bici/s):</strong><br/>
+          Total estimado de renta: <strong>$${cot.total_renta.toFixed(2)} MXN</strong><br/>
+          Anticipo en línea (30%): <strong>$${cot.anticipo_30.toFixed(2)} MXN</strong> ·
+          Saldo al recoger (70%): <strong>$${cot.saldo_restante.toFixed(2)} MXN</strong><br/>
+          Depósito en garantía total: <strong>$${cot.deposito_garantia.toFixed(2)} MXN</strong>
+        </div>
+      `;
+
+      const params = new URLSearchParams({ id_tipo, id_sucursal, inicio, fin });
+      const resDisp = await fetch(`/api/disponibilidad?${params.toString()}`);
+      const bicis = await resDisp.json();
+
+      if (!Array.isArray(bicis) || bicis.length === 0) {
+        listaBicis.innerHTML = '<p>No hay bicicletas disponibles para ese rango o sucursal.</p>';
+        return;
+      }
+
+      listaBicis.innerHTML = bicis.map(b => `
+        <label class="bici-item">
+          <span>
+            <input type="checkbox" class="chk-bici" value="${b.ID_BICICLETA}" />
+            <strong>${b.CODIGO_INTERNO}</strong> · ${b.MARCA} ${b.MODELO} (${b.COLOR}, ${b.RODADA})
+          </span>
+          <span>Depósito: $${Number(b.DEPOSITO_GARANTIA).toFixed(2)} MXN</span>
+        </label>
+      `).join('');
+    });
+
+    document.getElementById('btn-reservar').addEventListener('click', async () => {
+      const msgRes = document.getElementById('msg-reserva');
+      msgRes.className = 'msg-err';
+      msgRes.textContent = '';
+
+      const seleccionadas = Array.from(document.querySelectorAll('.chk-bici:checked')).map(el => Number(el.value));
+      const cantidadDeseada = Number(document.getElementById('num-cantidad').value || 1);
+
+      if (seleccionadas.length === 0) {
+        msgRes.textContent = 'Selecciona al menos una bicicleta.';
+        return;
+      }
+      if (seleccionadas.length > 5) {
+        msgRes.textContent = 'Puedes reservar máximo 5 bicicletas por folio.';
+        return;
+      }
+      if (seleccionadas.length !== cantidadDeseada) {
+        msgRes.textContent = `Seleccionaste ${seleccionadas.length} bicicleta(s), ajusta la cantidad o marca exactamente ${cantidadDeseada}.`;
+        return;
+      }
+
+      const payload = {
+        id_sucursal_recogida: Number(document.getElementById('sel-suc-rec').value),
+        id_sucursal_devolucion: Number(document.getElementById('sel-suc-dev').value),
+        inicio: document.getElementById('dt-inicio').value,
+        fin: document.getElementById('dt-fin').value,
+        bicicletas: seleccionadas,
+      };
+
+      const res = await fetch('/api/reservas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const out = await res.json();
+
+      if (!res.ok) {
+        msgRes.textContent = out.error || 'No se pudo crear la reserva.';
+      } else {
+        msgRes.className = 'msg-ok';
+        msgRes.textContent = `${out.mensaje} Folio asignado: ${out.folio}`;
+        cargarMisReservas();
+      }
+    });
+
+    function sincronizarSelectorPago(rows) {
+      const sec = document.getElementById('sec-pago-simulado');
+      const sel = document.getElementById('pago-sel-reserva');
+      if (!sec || !sel) return;
+      const pendientes = (rows || []).filter(r => r.ESTADO_RESERVA === 'Pendiente de pago');
+      sec.style.display = pendientes.length > 0 || document.getElementById('box-comprobante').innerHTML ? 'block' : 'none';
+      sel.innerHTML = pendientes
+        .map(r => {
+          const ant = (Number(r.TOTAL_ESTIMADO || 0) * 0.3).toFixed(2);
+          return `<option value="${r.ID_RESERVA}">${r.FOLIO} · Anticipo 30%: $${ant} MXN</option>`;
+        })
+        .join('');
+    }
+
+    document.getElementById('btn-pagar-simulado')?.addEventListener('click', async () => {
+      const msg = document.getElementById('msg-pago');
+      const boxComp = document.getElementById('box-comprobante');
+      msg.className = '';
+      msg.textContent = 'Procesando pago simulado...';
+
+      const idReserva = document.getElementById('pago-sel-reserva').value;
+      const metodoPago = document.getElementById('pago-metodo').value;
+      const titular = document.getElementById('pago-titular').value;
+      const tarjetaRaw = document.getElementById('pago-tarjeta').value;
+
+      const res = await fetch('/api/pagos/simular', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_reserva: idReserva,
+          metodo_pago: metodoPago,
+          titular: titular,
+          ultimos4_simulado: tarjetaRaw,
+        }),
+      });
+      const out = await res.json();
+
+      if (!res.ok) {
+        msg.className = 'msg-err';
+        msg.textContent = out.error || 'No se pudo realizar el pago.';
+        return;
+      }
+
+      msg.className = 'msg-ok';
+      msg.textContent = out.mensaje;
+      const c = out.comprobante;
+
+      boxComp.innerHTML = `
+        <div id="comprobante-imprimible" class="resumen" style="background:#fff; border:2px solid var(--agave);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <h3 style="margin:0; color:var(--agave);">Comprobante de Reserva · Padiuxhi Bike</h3>
+            <strong>Folio: ${c.folio}</strong>
+          </div>
+          <hr style="border:none; border-top:1px solid #e5e0d8; margin:0.75rem 0;" />
+          <p style="margin:0.25rem 0;"><strong>Cliente:</strong> ${c.cliente} (${c.correo})</p>
+          <p style="margin:0.25rem 0;"><strong>Estado:</strong> ${c.estado_reserva} · <strong>Referencia:</strong> ${c.referencia}</p>
+          <p style="margin:0.25rem 0;"><strong>Recogida:</strong> ${c.sucursal_recogida} → <strong>Devolución:</strong> ${c.sucursal_devolucion}</p>
+          <p style="margin:0.25rem 0;"><strong>Método simulado:</strong> ${c.metodo_pago} (${c.tarjeta_enmascarada}) · <strong>Titular:</strong> ${c.titular_simulado}</p>
+          <p style="margin:0.5rem 0 0;">
+            <strong>Total estimado:</strong> $${Number(c.total_estimado).toFixed(2)} MXN ·
+            <strong>Anticipo pagado (30%):</strong> $${Number(c.anticipo_pagado).toFixed(2)} MXN ·
+            <strong>Saldo en mostrador (70%):</strong> $${Number(c.saldo_pendiente_mostrador).toFixed(2)} MXN
+          </p>
+          <button type="button" class="btn" onclick="imprimirComprobante()">Imprimir / Guardar comprobante (PDF)</button>
+        </div>
+      `;
+
+      cargarMisReservas();
+    });
+
+    window.imprimirComprobante = function () {
+      const el = document.getElementById('comprobante-imprimible');
+      if (!el) return;
+      const win = window.open('', '_blank', 'width=720,height=600');
+      win.document.write(`
+        <html><head><title>Comprobante Padiuxhi Bike</title>
+        <style>body{font-family:system-ui,sans-serif;padding:2rem;color:#26221e;}</style></head>
+        <body>${el.outerHTML}<script>window.print();<\/script></body></html>
+      `);
+      win.document.close();
+    };
+
+    async function cargarMisReservas() {
+      const box = document.getElementById('box-mis-reservas');
+      const res = await fetch('/api/mis-reservas');
+      if (!res.ok) return;
+      const rows = await res.json();
+      sincronizarSelectorPago(rows);
+      if (!Array.isArray(rows) || rows.length === 0) {
+        box.innerHTML = '<p>Aún no tienes reservas registradas.</p>';
+        return;
+      }
+      box.innerHTML = `
+        <div id="msg-cancelacion"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Folio</th>
+              <th>Recogida</th>
+              <th>Devolución</th>
+              <th>Estado</th>
+              <th>Total estimado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => {
+              const puedeCancelar = ['Pendiente de pago', 'Confirmada'].includes(r.ESTADO_RESERVA);
+              return `
+                <tr>
+                  <td><strong>${r.FOLIO}</strong></td>
+                  <td>${r.SUCURSAL_RECOGIDA}</td>
+                  <td>${r.SUCURSAL_DEVOLUCION}</td>
+                  <td>${r.ESTADO_RESERVA}</td>
+                  <td>$${Number(r.TOTAL_ESTIMADO).toFixed(2)} MXN</td>
+                  <td>
+                    ${puedeCancelar
+                      ? `<button type="button" class="btn btn-barro" style="margin-top:0;padding:0.35rem 0.75rem;" onclick="cancelarReserva(${r.ID_RESERVA})">Cancelar</button>`
+                      : '—'}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.cancelarReserva = async function (idReserva) {
+      const msg = document.getElementById('msg-cancelacion');
+      if (!msg) return;
+      msg.className = '';
+      msg.textContent = 'Procesando cancelación...';
+
+      const res = await fetch(`/api/reservas/${idReserva}/cancelar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const out = await res.json();
+
+      if (!res.ok) {
+        msg.className = 'msg-err';
+        msg.textContent = out.error || 'No se pudo cancelar la reserva.';
+        return;
+      }
+
+      msg.className = 'msg-ok';
+      msg.textContent = `${out.mensaje} Reembolso: $${Number(out.monto_reembolso).toFixed(2)} MXN · Retenido: $${Number(out.monto_retenido).toFixed(2)} MXN.`;
+      cargarMisReservas();
+    };
+
+    inicializar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acceso y Registro | Padiuxhi Bike</title>
+  <link rel="icon" type="image/png" href="/img/logo-oscuro.png" />
+  <link rel="preload" href="/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/brand.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header__in">
+      <a class="marca" href="/">
+        <img src="/img/logo-oscuro.png" alt="" width="46" height="46" />
+        <span class="marca__txt">Padiuxhi Bike<small>Oaxaca</small></span>
+      </a>
+      <nav class="nav">
+        <a href="/">Inicio</a>
+        <a href="/reservas.html">Reservas</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="acceso-banner">
+    <div class="acceso-banner__in">
+      <a class="acceso-volver" href="/">← Volver al inicio de Padiuxhi Bike</a>
+      <p class="eyebrow">Padiuxhi · Bienvenido</p>
+      <h1>Tu camino empieza aquí</h1>
+      <p>Entra a tu cuenta o crea una para reservar tu bicicleta.</p>
+    </div>
+  </section>
+  <div class="acceso-wrap">
+    <div class="card card--verde">
+      <h2>Iniciar sesión</h2>
+      <form id="form-login">
+        <label>Correo electrónico</label>
+        <input type="email" name="correo" required placeholder="cliente01@correo-oaxaca.mx" />
+        <label>Contraseña</label>
+        <input type="password" name="password" required />
+        <button type="submit" class="btn btn-verde">Entrar</button>
+      </form>
+      <div id="msg-login" class="msg"></div>
+    </div>
+
+    <div class="card card--amarillo">
+      <h2>Registro de cliente</h2>
+      <form id="form-reg">
+        <label>Nombres</label>
+        <input type="text" name="nombres" required />
+        <label>Apellidos</label>
+        <input type="text" name="apellidos" required />
+        <label>Correo electrónico</label>
+        <input type="email" name="correo" required />
+        <label>Contraseña</label>
+        <input type="password" name="password" required minlength="6" />
+        <label>Teléfono</label>
+        <input type="text" name="telefono" required />
+        <label>Fecha de nacimiento</label>
+        <input type="date" name="fecha_nacimiento" required />
+        <label>Tipo de identificación</label>
+        <select name="tipo_identificacion">
+          <option value="INE">INE</option>
+          <option value="PASAPORTE">Pasaporte</option>
+          <option value="LICENCIA">Licencia</option>
+          <option value="OTRA">Otra</option>
+        </select>
+        <label>Número de identificación</label>
+        <input type="text" name="num_identificacion" required />
+        <label>País de origen</label>
+        <input type="text" name="pais_origen" value="México" required />
+        <label>Contacto de emergencia (nombre)</label>
+        <input type="text" name="contacto_nombre" />
+        <label>Parentesco</label>
+        <input type="text" name="contacto_parentesco" placeholder="Hermano/a, Madre..." />
+        <label>Teléfono de emergencia</label>
+        <input type="text" name="contacto_telefono" />
+        <button type="submit" class="btn">Crear cuenta</button>
+      </form>
+      <div id="msg-reg" class="msg"></div>
+    </div>
+  </div>
+
+
+  <script>
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const out = await res.json();
+      const el = document.getElementById('msg-login');
+      if (!res.ok) {
+        el.style.color = '#A4133C';
+        el.textContent = out.error || 'Error al iniciar sesión.';
+      } else {
+        el.style.color = '#3F6B4E';
+        el.textContent = `¡Bienvenida/o, ${out.user.nombre}! Rol: ${out.user.rol}`;
+      }
+    });
+
+    document.getElementById('form-reg').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      const res = await fetch('/api/registro', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const out = await res.json();
+      const el = document.getElementById('msg-reg');
+      if (!res.ok) {
+        el.style.color = '#A4133C';
+        el.textContent = out.error || 'No se pudo registrar.';
+      } else {
+        el.style.color = '#3F6B4E';
+        el.textContent = out.mensaje;
+        e.target.reset();
+      }
+    });
+  </script>
+</body>
+</html>
